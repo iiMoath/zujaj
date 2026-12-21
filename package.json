@@ -6,6 +6,9 @@
   "author": "Moath Albaqawi",
   "license": "MIT",
   "type": "module",
+  "engines": {
+    "node": ">=22.22.2"
+  },
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
