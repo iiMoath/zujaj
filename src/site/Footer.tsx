@@ -24,7 +24,7 @@ export function Footer() {
           <span>
             Built by{' '}
             <a className="font-medium text-[var(--site-ink)] hover:underline" href="https://github.com/iiMoath" target="_blank" rel="noreferrer">
-              Moath Albaqawi
+              Moath
             </a>
           </span>
         </div>

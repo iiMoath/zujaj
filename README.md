@@ -173,7 +173,7 @@ Bug reports and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md
 
 ## License
 
-[MIT](LICENSE) © Moath Albaqawi
+[MIT](LICENSE) © Moath
 
 ---
 
@@ -187,4 +187,4 @@ Bug reports and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md
 - **التوافق:** كروم وإيدج وفايرفوكس تعرض الانحناء كاملًا. سفاري يحتفظ بالتمويه والتلوين واللمعة والإطارات دون الانحناء.
 - **جرّب:** [العروض الحية](https://iimoath.github.io/zujaj/) — كل صفحة فيها عرض تفاعلي، وملف الكود كما هو، وجدول الخصائص.
 
-الترخيص MIT — صُنع بواسطة معاذ البقعاوي.
+الترخيص MIT — صُنع بواسطة Moath.

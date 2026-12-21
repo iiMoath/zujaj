@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "description": "Liquid glass components for React, drawn with plain CSS and SVG displacement filters. No WebGL, no runtime dependencies.",
-  "author": "Moath Albaqawi",
+  "author": "Moath",
   "license": "MIT",
   "type": "module",
   "engines": {
