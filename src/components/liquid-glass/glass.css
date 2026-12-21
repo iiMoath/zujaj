@@ -1,0 +1,821 @@
+/* -------------------------------------------------------------------------- */
+/*  Zujaj — the glass engine                                                   */
+/*  Every surface draws four stacked layers at negative z-index, inside its    */
+/*  own stacking context, so your content sits on top without a wrapper:       */
+/*    .z-blur    blurs and saturates the backdrop                              */
+/*    .z-refract bends the backdrop with an SVG displacement map (when on)     */
+/*    .z-veil    the material's colour                                          */
+/*    .z-sheen   specular light, inner rims and the drop shadow                */
+/*    .z-rim     a hairline prismatic edge                                      */
+/* -------------------------------------------------------------------------- */
+
+@layer components {
+.z-surface {
+  --z-blur: 14px;
+  --z-sat: 1.65;
+  --z-bright: 1.02;
+  --z-gloss: 0.75;
+  position: relative;
+  isolation: isolate;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.z-surface[data-material='clear'] {
+  --z-blur: 0.6px;
+  --z-sat: 1.35;
+  --z-gloss: 0.5;
+}
+
+.z-surface[data-material='frosted'] {
+  --z-blur: 14px;
+  --z-sat: 1.65;
+  --z-gloss: 0.72;
+}
+
+.z-surface[data-material='tinted'] {
+  --z-blur: 6px;
+  --z-sat: 1.3;
+  --z-gloss: 1;
+}
+
+.z-layer {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.z-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.z-blur {
+  -webkit-backdrop-filter: blur(var(--z-blur)) saturate(var(--z-sat)) brightness(var(--z-bright));
+  backdrop-filter: blur(var(--z-blur)) saturate(var(--z-sat)) brightness(var(--z-bright));
+}
+
+/* ---- veil: the material's colour, painted above the blur, below the sheen ---- */
+
+.z-surface[data-material='frosted'] .z-veil {
+  background: linear-gradient(
+    180deg,
+    rgb(255 255 255 / calc(0.09 + var(--z-tint, 0.66) * 0.82)),
+    rgb(255 255 255 / calc(0.03 + var(--z-tint, 0.66) * 0.7))
+  );
+}
+
+.dark .z-surface[data-material='frosted'] .z-veil {
+  background:
+    linear-gradient(180deg, rgb(24 26 32 / calc(var(--z-tint, 0.66) * 0.4)), rgb(18 20 26 / calc(var(--z-tint, 0.66) * 0.5))),
+    linear-gradient(180deg, rgb(255 255 255 / calc(0.04 + var(--z-tint, 0.66) * 0.2)), rgb(255 255 255 / calc(0.02 + var(--z-tint, 0.66) * 0.1)));
+}
+
+.z-surface[data-material='clear'] .z-veil {
+  background: linear-gradient(
+    180deg,
+    rgb(255 255 255 / calc(0.04 + var(--z-tint, 0) * 0.42)),
+    rgb(255 255 255 / calc(0.01 + var(--z-tint, 0) * 0.32))
+  );
+}
+
+.dark .z-surface[data-material='clear'] .z-veil {
+  background: linear-gradient(
+    180deg,
+    rgb(255 255 255 / calc(0.05 + var(--z-tint, 0) * 0.26)),
+    rgb(255 255 255 / calc(0.015 + var(--z-tint, 0) * 0.16))
+  );
+}
+
+.z-surface[data-material='tinted'] .z-veil {
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.2), rgb(255 255 255 / 0.03) 42%, rgb(0 0 0 / 0.07));
+}
+
+/* ---- sheen: gloss, inner light and the drop shadow ---- */
+
+.z-sheen {
+  --z-inner:
+    inset 0 1px 0.5px rgb(255 255 255 / 0.85), inset 0 -1px 1px rgb(255 255 255 / 0.22), inset 0 0 0 1px rgb(255 255 255 / 0.26),
+    inset 0 0 18px rgb(255 255 255 / 0.1);
+  --z-outer: 0 2px 4px rgb(15 23 42 / 0.05), 0 14px 32px -10px rgb(15 23 42 / 0.22), 0 4px 12px -4px rgb(15 23 42 / 0.08);
+  box-shadow: var(--z-inner), var(--z-outer);
+}
+
+.dark .z-sheen {
+  --z-inner:
+    inset 0 1px 0.5px rgb(255 255 255 / 0.34), inset 0 -1px 1px rgb(255 255 255 / 0.07), inset 0 0 0 1px rgb(255 255 255 / 0.1),
+    inset 0 0 20px rgb(255 255 255 / 0.04);
+  --z-outer: 0 2px 4px rgb(0 0 0 / 0.2), 0 18px 38px -12px rgb(0 0 0 / 0.62), 0 6px 14px -6px rgb(0 0 0 / 0.4);
+  box-shadow: var(--z-inner), var(--z-outer);
+}
+
+.z-surface[data-elevation='flat'] .z-sheen {
+  --z-outer: 0 1px 2px rgb(15 23 42 / 0.05), 0 5px 12px -5px rgb(15 23 42 / 0.16);
+  box-shadow: var(--z-inner), var(--z-outer);
+}
+
+.dark .z-surface[data-elevation='flat'] .z-sheen {
+  --z-outer: 0 1px 2px rgb(0 0 0 / 0.2), 0 8px 18px -8px rgb(0 0 0 / 0.5);
+  box-shadow: var(--z-inner), var(--z-outer);
+}
+
+.z-surface[data-elevation='none'] .z-sheen {
+  --z-outer: 0 0 0 0 transparent;
+  box-shadow: var(--z-inner);
+}
+
+.z-surface[data-material='tinted'] .z-sheen {
+  --z-inner:
+    inset 0 1.5px 0.5px rgb(255 255 255 / 0.5), inset 0 -2px 3px rgb(0 0 0 / 0.16), inset 0 0 0 1px rgb(255 255 255 / 0.22),
+    inset 0 10px 16px -8px rgb(255 255 255 / 0.24);
+  --z-outer: 0 2px 4px rgb(15 23 42 / 0.08), 0 16px 30px -10px rgb(15 23 42 / 0.3);
+  box-shadow: var(--z-inner), var(--z-outer);
+}
+
+.dark .z-surface[data-material='tinted'] .z-sheen {
+  --z-inner:
+    inset 0 1.5px 0.5px rgb(255 255 255 / 0.4), inset 0 -2px 3px rgb(0 0 0 / 0.28), inset 0 0 0 1px rgb(255 255 255 / 0.16),
+    inset 0 10px 16px -8px rgb(255 255 255 / 0.18);
+  --z-outer: 0 2px 4px rgb(0 0 0 / 0.2), 0 18px 34px -12px rgb(0 0 0 / 0.6);
+  box-shadow: var(--z-inner), var(--z-outer);
+}
+
+.z-sheen::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  opacity: var(--z-gloss);
+  background:
+    radial-gradient(120% 95% at 22% -14%, rgb(255 255 255 / 0.6) 0%, rgb(255 255 255 / 0.16) 34%, transparent 62%),
+    linear-gradient(180deg, rgb(255 255 255 / 0.16) 0%, transparent 36%, transparent 72%, rgb(255 255 255 / 0.08) 100%);
+}
+
+.dark .z-sheen::before {
+  opacity: calc(var(--z-gloss) * 0.55);
+}
+
+/* ---- rim: a 1px prismatic edge, like the dispersion on the lip of a lens ---- */
+
+.z-rim {
+  padding: 1px;
+  opacity: 0.82;
+  background: linear-gradient(
+    135deg,
+    rgb(255 255 255 / 0.95) 0%,
+    rgb(255 255 255 / 0.14) 26%,
+    rgb(150 222 255 / 0.32) 46%,
+    rgb(255 255 255 / 0.04) 58%,
+    rgb(255 214 160 / 0.3) 82%,
+    rgb(255 255 255 / 0.72) 100%
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+}
+
+.dark .z-rim {
+  opacity: 0.5;
+}
+
+/* ---- focus ring for every interactive glass element ---- */
+
+.z-focusable:focus-visible {
+  outline: 2px solid #0a6cff;
+  outline-offset: 3px;
+}
+
+.dark .z-focusable:focus-visible {
+  outline-color: #8ab6ff;
+}
+
+/* ---- motion preferences ---- */
+
+@media (prefers-reduced-motion: reduce) {
+  .z-surface,
+  .z-surface *,
+  .z-surface *::before,
+  .z-surface *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
+}
+} /* @layer components */
+
+
+/* ========================================================================== */
+/*  Component styles                                                           */
+/* ========================================================================== */
+
+/* ---- Tabs ---- */
+
+.z-tabs-lens {
+  transition:
+    transform 0.46s cubic-bezier(0.3, 1.16, 0.36, 1),
+    width 0.34s cubic-bezier(0.3, 1.05, 0.36, 1);
+}
+
+.z-tabs[data-dragging='true'] .z-tabs-lens {
+  transition: none;
+}
+
+/* ---- Badge ---- */
+
+.z-badge {
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.18),
+    0 6px 14px -4px rgb(0 0 0 / 0.3);
+}
+
+.z-badge-tint {
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.3), rgb(255 255 255 / 0.04) 46%, rgb(0 0 0 / 0.12));
+}
+
+.z-badge-shine {
+  box-shadow:
+    inset 0 1px 0.5px rgb(255 255 255 / 0.75),
+    inset 0 -1px 1px rgb(0 0 0 / 0.2),
+    inset 0 0 0 1px rgb(255 255 255 / 0.2);
+}
+
+/* ---- Switch ---- */
+
+.z-switch-knob {
+  background: linear-gradient(180deg, #ffffff, #eef0f3);
+  box-shadow:
+    0 1px 1px rgb(0 0 0 / 0.14),
+    0 3px 7px rgb(0 0 0 / 0.22),
+    inset 0 1px 0 #ffffff,
+    inset 0 -1px 1px rgb(0 0 0 / 0.08);
+}
+
+/* ---- Button group ---- */
+
+.z-gg {
+  transition: scale 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.z-gg:not(:has(.z-gg)):hover {
+  scale: 1.026;
+}
+
+.z-gg:not(:has(.z-gg)):active {
+  scale: 0.97;
+}
+
+/* An outer group that holds inner groups only spaces them apart. */
+.z-gg:has(.z-gg) {
+  padding: 0;
+  gap: 0.5rem;
+  border-radius: 0;
+  scale: 1;
+}
+
+.z-gg:has(.z-gg) > .z-layer,
+.z-gg:has(.z-gg) > .z-defs {
+  display: none;
+}
+
+.z-gg-item {
+  color: inherit;
+}
+
+.z-gg-item:hover,
+.z-gg-item:focus-visible,
+.z-gg-item[data-state='open'] {
+  --glass-open: 1;
+}
+
+.z-gg-item:hover {
+  background-color: rgb(0 0 0 / 0.045);
+}
+
+.dark .z-gg-item:hover {
+  background-color: rgb(255 255 255 / 0.07);
+}
+
+.z-gg[data-material='tinted'] .z-gg-item:hover {
+  background-color: rgb(255 255 255 / 0.13);
+}
+
+.z-gg-item:focus-visible {
+  outline: 2px solid #0a6cff;
+  outline-offset: 2px;
+}
+
+.dark .z-gg-item:focus-visible {
+  outline-color: #8ab6ff;
+}
+
+.z-gg-icon {
+  transition:
+    opacity 0.2s ease,
+    scale 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.z-gg-item[data-state='open'] .z-gg-icon {
+  opacity: 0;
+  scale: 0.55;
+}
+
+.z-gg-word {
+  display: inline-block;
+  overflow: hidden;
+  max-width: calc(var(--glass-open, 0) * 9rem);
+  margin-left: calc(var(--glass-open, 0) * 0.42rem);
+  opacity: var(--glass-open, 0);
+  transition:
+    max-width 0.42s cubic-bezier(0.2, 0.85, 0.25, 1),
+    margin-left 0.42s cubic-bezier(0.2, 0.85, 0.25, 1),
+    opacity 0.24s ease;
+}
+
+.z-gg-word-inner {
+  display: block;
+  white-space: nowrap;
+}
+
+/* ---- Menu, dropdown menu ---- */
+
+.z-menu-root[data-state='open'] .z-menu-panel,
+.z-dropdown-root[data-state='open'] .z-dropdown-panel {
+  transform-origin: var(--z-origin-x, 0%) var(--z-origin-y, 0%);
+  animation: z-menu-in 0.46s cubic-bezier(0.18, 0.95, 0.28, 1.06) both;
+}
+
+.z-menu-root[data-state='closed'] .z-menu-panel,
+.z-dropdown-root[data-state='closed'] .z-dropdown-panel {
+  transform-origin: var(--z-origin-x, 0%) var(--z-origin-y, 0%);
+  animation: z-menu-out 0.17s cubic-bezier(0.4, 0, 0.9, 0.5) both;
+  pointer-events: none;
+}
+
+@keyframes z-menu-in {
+  0% {
+    opacity: 0;
+    transform: translateY(var(--z-shift, -12px)) scale(0.78, 0.6);
+  }
+  60% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes z-menu-out {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(calc(var(--z-shift, -12px) * 0.5)) scale(0.88, 0.82);
+  }
+}
+
+@keyframes z-item-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.z-menu-root[data-state='open'] .z-menu-panel > .z-menuitem,
+.z-dropdown-root[data-state='open'] .z-dropdown-panel > .z-menuitem {
+  animation: z-item-in 0.32s cubic-bezier(0.2, 0.9, 0.25, 1) 0.09s both;
+}
+
+.z-menu-root[data-state='open'] .z-menu-panel > .z-menuitem:nth-child(2),
+.z-dropdown-root[data-state='open'] .z-dropdown-panel > .z-menuitem:nth-child(2) {
+  animation-delay: 0.115s;
+}
+
+.z-menu-root[data-state='open'] .z-menu-panel > .z-menuitem:nth-child(3),
+.z-dropdown-root[data-state='open'] .z-dropdown-panel > .z-menuitem:nth-child(3) {
+  animation-delay: 0.14s;
+}
+
+.z-menu-root[data-state='open'] .z-menu-panel > .z-menuitem:nth-child(4),
+.z-dropdown-root[data-state='open'] .z-dropdown-panel > .z-menuitem:nth-child(4) {
+  animation-delay: 0.165s;
+}
+
+.z-menu-root[data-state='open'] .z-menu-panel > .z-menuitem:nth-child(5),
+.z-dropdown-root[data-state='open'] .z-dropdown-panel > .z-menuitem:nth-child(5) {
+  animation-delay: 0.19s;
+}
+
+.z-menu-root[data-state='open'] .z-menu-panel > .z-menuitem:nth-child(6),
+.z-dropdown-root[data-state='open'] .z-dropdown-panel > .z-menuitem:nth-child(6) {
+  animation-delay: 0.215s;
+}
+
+.z-menu-root[data-state='open'] .z-menu-panel > .z-menuitem:nth-child(7),
+.z-dropdown-root[data-state='open'] .z-dropdown-panel > .z-menuitem:nth-child(7) {
+  animation-delay: 0.24s;
+}
+
+.z-dt-trigger[data-state='open'] .z-dt-label {
+  opacity: 0;
+  scale: 0.86;
+}
+
+.z-sub-root {
+  transform-origin: left center;
+}
+
+.z-sub-root[data-flip='true'] {
+  transform-origin: right center;
+}
+
+.z-sub-root[data-state='open'] {
+  animation: z-sub-in 0.3s cubic-bezier(0.2, 0.95, 0.3, 1.05) both;
+}
+
+.z-sub-root[data-state='closed'] {
+  animation: z-sub-out 0.13s ease-in both;
+  pointer-events: none;
+}
+
+@keyframes z-sub-in {
+  from {
+    opacity: 0;
+    transform: translateX(-8px) scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes z-sub-out {
+  to {
+    opacity: 0;
+    transform: translateX(-6px) scale(0.94);
+  }
+}
+
+.z-sub-root[data-state='open'] .z-sub-panel > .z-menuitem {
+  animation: z-item-in 0.3s cubic-bezier(0.2, 0.9, 0.25, 1) 0.05s both;
+}
+
+.z-sub-root[data-state='open'] .z-sub-panel > .z-menuitem:nth-child(2) {
+  animation-delay: 0.075s;
+}
+
+.z-sub-root[data-state='open'] .z-sub-panel > .z-menuitem:nth-child(3) {
+  animation-delay: 0.1s;
+}
+
+/* ---- Select ---- */
+
+.z-select-root[data-state='closed'] {
+  pointer-events: none;
+}
+
+.z-select-panel[data-state='open'] .z-select-option {
+  animation: z-option-in 0.38s cubic-bezier(0.2, 0.9, 0.25, 1) both;
+  animation-delay: calc(130ms + var(--z-opt-i, 0) * 45ms);
+}
+
+@keyframes z-option-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.z-select-neck {
+  z-index: 0;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.85), rgb(255 255 255 / 0.66));
+  box-shadow:
+    0 2px 8px rgb(15 23 42 / 0.14),
+    inset 0 1px 0 rgb(255 255 255 / 0.8),
+    inset 0 0 0 1px rgb(255 255 255 / 0.35);
+  animation: z-neck 0.72s cubic-bezier(0.3, 0.7, 0.3, 1) both;
+}
+
+.dark .z-select-neck {
+  background: linear-gradient(180deg, rgb(64 68 80 / 0.85), rgb(44 47 58 / 0.85));
+  box-shadow:
+    0 2px 8px rgb(0 0 0 / 0.4),
+    inset 0 1px 0 rgb(255 255 255 / 0.18);
+}
+
+.z-select-root[data-side='top'] .z-select-neck {
+  animation-name: z-neck-up;
+}
+
+@keyframes z-neck {
+  0% {
+    transform-origin: top center;
+    transform: scale(0.4, 0);
+    opacity: 0;
+  }
+  22% {
+    transform-origin: top center;
+    transform: scale(1, 1);
+    opacity: 1;
+  }
+  58% {
+    transform-origin: bottom center;
+    transform: scale(0.96, 1);
+    opacity: 1;
+  }
+  100% {
+    transform-origin: bottom center;
+    transform: scale(0.3, 0);
+    opacity: 0;
+  }
+}
+
+@keyframes z-neck-up {
+  0% {
+    transform-origin: bottom center;
+    transform: scale(0.4, 0);
+    opacity: 0;
+  }
+  22% {
+    transform-origin: bottom center;
+    transform: scale(1, 1);
+    opacity: 1;
+  }
+  58% {
+    transform-origin: top center;
+    transform: scale(0.96, 1);
+    opacity: 1;
+  }
+  100% {
+    transform-origin: top center;
+    transform: scale(0.3, 0);
+    opacity: 0;
+  }
+}
+
+/* ---- Action button ---- */
+
+.z-action-slot {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  width: var(--z-slot-open, 52px);
+  margin-left: var(--z-slot-gap, 10px);
+  transition:
+    width 0.42s cubic-bezier(0.55, 0, 0.25, 1),
+    margin-left 0.42s cubic-bezier(0.55, 0, 0.25, 1);
+}
+
+.z-action[data-merged='true'] .z-action-slot {
+  width: 0;
+  margin-left: 0;
+  pointer-events: none;
+}
+
+.z-drop-motion,
+.z-drop-inner {
+  display: inline-flex;
+  flex: none;
+}
+
+.z-action[data-merged='true'] .z-drop-motion {
+  animation: z-drop-merge 0.42s cubic-bezier(0.5, 0, 0.3, 1) both;
+}
+
+.z-drop-inner {
+  animation: z-drop-split 0.58s cubic-bezier(0.2, 1.15, 0.3, 1) both;
+}
+
+@keyframes z-drop-merge {
+  0% {
+    transform: none;
+    opacity: 1;
+  }
+  45% {
+    transform: translateX(-16px) scale(1.22, 0.72);
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(-42px) scale(0.42, 0.74);
+    opacity: 0;
+  }
+}
+
+@keyframes z-drop-split {
+  0% {
+    transform: translateX(-38px) scale(0.42, 0.76);
+    opacity: 0;
+  }
+  45% {
+    opacity: 1;
+  }
+  70% {
+    transform: translateX(4px) scale(1.06, 0.94);
+    opacity: 1;
+  }
+  100% {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+.z-action-layer {
+  grid-area: 1 / 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  white-space: nowrap;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.22s ease,
+    visibility 0s linear 0.22s;
+}
+
+.z-action-layer.is-active {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.18s ease;
+}
+
+.z-letter {
+  opacity: 0;
+}
+
+.z-letters.is-active .z-letter {
+  animation: z-letter-in 0.36s cubic-bezier(0.2, 0.85, 0.25, 1) both;
+  animation-delay: calc(var(--i, 0) * 20ms + 50ms);
+}
+
+@keyframes z-letter-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.5em) scale(0.9);
+    filter: blur(3px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: blur(0);
+  }
+}
+
+.z-action-spin {
+  animation: z-spin 0.8s linear infinite;
+}
+
+@keyframes z-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.z-action-check {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+
+.z-action-layer.is-active .z-action-check {
+  animation: z-check 0.42s cubic-bezier(0.3, 0.8, 0.3, 1) 0.14s both;
+}
+
+@keyframes z-check {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* ---- Sweep: the full-screen wave an action button can open on success ---- */
+
+.z-sweep {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  overflow: hidden;
+  pointer-events: none;
+  animation: z-sweep-veil var(--z-sweep-total, 1600ms) ease both;
+}
+
+.z-sweep-ring {
+  position: absolute;
+  left: var(--z-x, 50%);
+  top: var(--z-y, 50%);
+  width: var(--z-size, 100px);
+  height: var(--z-size, 100px);
+  border-radius: 999px;
+  background: var(--z-color, #0a6cff);
+  transform: translate(-50%, -50%) scale(0);
+  animation: z-sweep-ring var(--z-ring-ms, 980ms) cubic-bezier(0.25, 0.75, 0.25, 1) var(--z-delay, 0ms) both;
+}
+
+@keyframes z-sweep-ring {
+  from {
+    transform: translate(-50%, -50%) scale(0);
+  }
+  to {
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+@keyframes z-sweep-veil {
+  0% {
+    opacity: 0;
+  }
+  7% {
+    opacity: 1;
+  }
+  72% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* ---- Reduced motion ---- */
+
+@media (prefers-reduced-motion: reduce) {
+  .z-tabs-lens,
+  .z-gg,
+  .z-gg-word,
+  .z-action-slot {
+    transition: none !important;
+  }
+
+  .z-menu-root .z-menu-panel,
+  .z-menu-root .z-menuitem,
+  .z-dropdown-root .z-dropdown-panel,
+  .z-dropdown-root .z-menuitem,
+  .z-sub-root,
+  .z-sub-panel .z-menuitem,
+  .z-select-panel .z-select-option {
+    animation: none !important;
+  }
+
+  .z-select-neck,
+  .z-sweep {
+    display: none !important;
+  }
+
+  .z-action[data-merged='true'] .z-drop-motion {
+    display: none !important;
+  }
+
+  .z-drop-inner {
+    animation: none !important;
+  }
+
+  .z-letter,
+  .z-letters.is-active .z-letter {
+    animation: none !important;
+    opacity: 1;
+  }
+}
+
+/* ---- Helper: an endless horizontal marquee for things that scroll behind glass ---- */
+
+[data-glass-marquee] {
+  animation: z-marquee var(--glass-marquee-duration, 40s) linear infinite;
+  will-change: transform;
+}
+
+@keyframes z-marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-glass-marquee] {
+    animation-play-state: paused;
+  }
+}
+/* A dropdown trigger folds away while its menu is open; the menu itself is the button. */
+.z-unfold-trigger[data-state='open'] {
+  opacity: 0 !important;
+  pointer-events: none;
+}
